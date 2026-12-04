@@ -20,7 +20,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // CRA inlinea la variable en el build; se lee por render para que el aviso
+  // Vite incorpora la variable en el build; se lee por render para que el aviso
   // de configuración dependa del valor real y no de una constante del módulo.
   const clientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
 
@@ -71,7 +71,7 @@ export default function Login() {
   }, [clientId]);
 
   useEffect(() => {
-    if (!googleListo || !slotRef.current) return;
+    if (vista !== 'inicio' || !googleListo || !slotRef.current) return;
     window.google.accounts.id.initialize({ client_id: clientId, callback: handleCredential });
     window.google.accounts.id.renderButton(slotRef.current, {
       theme: 'filled_black',
@@ -79,7 +79,16 @@ export default function Login() {
       text: 'continue_with',
       shape: 'pill',
     });
-  }, [googleListo, clientId, handleCredential]);
+  }, [vista, googleListo, clientId, handleCredential]);
+
+  const handleBack = () => {
+    setError('');
+    setPerfil({ email: '', nombre: '' });
+    setIdToken('');
+    setTelefono('');
+    setForm({ email: '', password: '' });
+    setVista('inicio');
+  };
 
   const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -233,6 +242,11 @@ export default function Login() {
               {loading ? <span className="spinner" /> : 'Ingresar'}
             </button>
           </form>
+        )}
+        {vista !== 'inicio' && (
+          <button type="button" className="link-admin" onClick={handleBack} disabled={loading}>
+            Volver al inicio
+          </button>
         )}
       </div>
     </div>

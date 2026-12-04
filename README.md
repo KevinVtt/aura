@@ -126,7 +126,7 @@ deploy/
 ```bash
 cd aura_chatbot && py -3 -m pytest tests -q
 cd backend/project-aura && mvnw.cmd test
-cd frontend/aura-frontend && npx react-scripts test --watchAll=false
+cd frontend/aura-frontend && npm test -- --runInBand
 ```
 
 ## Problemas frecuentes

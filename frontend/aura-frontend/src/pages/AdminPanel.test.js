@@ -144,12 +144,13 @@ describe('AdminPanel - subida de documentos', () => {
 });
 
 describe('AdminPanel - alta de usuarios', () => {
-  test('el formulario de alta ya no pide contraseña', async () => {
+  test('el panel no permite crear usuarios manualmente', async () => {
     const { container, root } = renderPanel();
     await act(async () => {});
     await irAPestania(container, 'Usuarios');
 
-    expect(container.querySelector('input[name="password"]')).toBeNull();
+    expect(container.querySelector('.user-form')).toBeNull();
+    expect(container.textContent).not.toContain('Crear usuario');
     unmount(root);
   });
 });
@@ -196,3 +197,24 @@ describe('AdminPanel - solicitudes pendientes', () => {
     unmount(root);
   });
 });
+
+ test('separa activos, desactivados y pendientes y permite reactivar', async () => {
+   let users = [empleado(), empleado({ id: 3, nombre: 'Inactivo', activo: false }), empleado({ id: 4, nombre: 'Pendiente', activo: false, estado: 'PENDIENTE' })];
+   api.get.mockImplementation((url) => Promise.resolve({ data: url === '/usuarios' ? users : [] }));
+   api.patch.mockImplementation(() => { users = users.map(u => u.id === 3 ? { ...u, activo: true } : u); return Promise.resolve({ data: {} }); });
+   const { container, root } = renderPanel();
+   await act(async () => {});
+   await irAPestania(container, 'Usuarios');
+   expect(container.querySelectorAll('.user-item')).toHaveLength(1);
+   expect(container.querySelector('.user-item').textContent).toContain('Juan');
+   await irAPestania(container, 'Desactivados');
+   expect(container.querySelectorAll('.user-item')).toHaveLength(1);
+   expect(container.querySelector('.user-item').textContent).toContain('Inactivo');
+   clickBoton(container, 'Activar');
+   await act(async () => {});
+   expect(api.patch).toHaveBeenCalledWith('/usuarios/3/activar');
+   expect(container.querySelectorAll('.user-item')).toHaveLength(0);
+   await irAPestania(container, 'Usuarios');
+   expect(container.querySelectorAll('.user-item')).toHaveLength(2);
+   unmount(root);
+ });

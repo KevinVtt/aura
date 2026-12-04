@@ -1,11 +1,13 @@
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json .
-RUN npm install
+RUN npm ci
 COPY . .
-# CRA inlinea las REACT_APP_* en build: el Client ID llega como ARG desde compose.
+# Vite conserva las variables publicas REACT_APP_* durante el build.
 ARG REACT_APP_GOOGLE_CLIENT_ID=
 ENV REACT_APP_GOOGLE_CLIENT_ID=$REACT_APP_GOOGLE_CLIENT_ID
+ARG REACT_APP_API_URL=http://localhost:8080
+ENV REACT_APP_API_URL=$REACT_APP_API_URL
 RUN npm run build
 
 FROM nginx:alpine

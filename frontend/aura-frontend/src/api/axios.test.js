@@ -1,3 +1,4 @@
+/** @jest-environment node */
 jest.mock('axios', () => {
   const handlers = { request: [], response: [] };
   const instance = {
@@ -23,16 +24,20 @@ const handlers = axiosMock.__handlers;
 const requestInterceptor = handlers.request[0];
 const responseInterceptor = handlers.response[0];
 
+// This unit suite exercises interceptor effects without jsdom navigation.
 beforeAll(() => {
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    writable: true,
-    value: { href: 'http://localhost/' },
-  });
+  global.window = { location: { href: 'http://localhost/' } };
+  const values = new Map();
+  Object.defineProperty(global, 'localStorage', { configurable: true, value: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    clear: () => values.clear(),
+  } });
 });
 
 afterAll(() => {
-  delete window.location;
+  delete global.window;
+  delete global.localStorage;
 });
 
 beforeEach(() => {

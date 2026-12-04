@@ -15,12 +15,9 @@ export default function AdminPanel() {
   const [msgType, setMsgType] = useState('');
   const fileRef = useRef();
 
-  // Formulario nuevo usuario
-  const [userForm, setUserForm] = useState({
-    nombre: '', rol: 'EMPLEADO',
-    contacto: { email: '', telefono: '' }
-  });
-  const [userLoading, setUserLoading] = useState(false);
+  const activeUsers = usuarios.filter((user) => user.activo && user.estado !== 'PENDIENTE');
+  const inactiveUsers = usuarios.filter((user) => !user.activo && user.estado !== 'PENDIENTE');
+  const visibleUsers = tab === 'desactivados' ? inactiveUsers : activeUsers;
 
   useEffect(() => {
     cargarDocumentos();
@@ -96,28 +93,6 @@ export default function AdminPanel() {
     finally { setBorrando(null); }
   };
 
-  const handleUserForm = (e) => {
-    const { name, value } = e.target;
-    if (name === 'email' || name === 'telefono') {
-      setUserForm({ ...userForm, contacto: { ...userForm.contacto, [name]: value } });
-    } else {
-      setUserForm({ ...userForm, [name]: value });
-    }
-  };
-
-  const crearUsuario = async (e) => {
-    e.preventDefault();
-    setUserLoading(true);
-    try {
-      await api.post('/usuarios', userForm);
-      notify('Usuario creado. Se le avisó por correo');
-      setUserForm({ nombre: '', rol: 'EMPLEADO', contacto: { email: '', telefono: '' } });
-      cargarUsuarios();
-    } catch (err) {
-      notify(motivo(err, 'Error al crear usuario'), 'error');
-    } finally { setUserLoading(false); }
-  };
-
   const desactivarUsuario = async (id) => {
     if (!window.confirm('¿Desactivar este usuario?')) return;
     try {
@@ -156,6 +131,7 @@ export default function AdminPanel() {
       await api.patch(`/usuarios/${id}/rechazar`);
       notify('Solicitud rechazada');
       cargarSolicitudes();
+      cargarUsuarios();
     } catch (err) { notify(motivo(err, 'Error al rechazar la solicitud'), 'error'); }
   };
 
@@ -197,7 +173,11 @@ export default function AdminPanel() {
             onClick={() => setTab('usuarios')}
           >
             Usuarios
-            <span className="tab-count">{usuarios.length}</span>
+            <span className="tab-count">{activeUsers.length}</span>
+          </button>
+          <button className={`tab ${tab === 'desactivados' ? 'active' : ''}`} onClick={() => setTab('desactivados')}>
+            Desactivados
+            <span className="tab-count">{inactiveUsers.length}</span>
           </button>
           <button
             className={`tab ${tab === 'solicitudes' ? 'active' : ''}`}
@@ -278,46 +258,17 @@ export default function AdminPanel() {
         )}
 
         {/* USUARIOS */}
-        {tab === 'usuarios' && (
+        {(tab === 'usuarios' || tab === 'desactivados') && (
           <div className="tab-content slide-in">
-            {/* Formulario nuevo usuario */}
-            <div className="form-card">
-              <h3 className="form-title">Nuevo usuario</h3>
-              <form onSubmit={crearUsuario} className="user-form">
-                <div className="field">
-                  <label>Nombre</label>
-                  <input name="nombre" value={userForm.nombre} onChange={handleUserForm} placeholder="Juan Pérez" required />
-                </div>
-                <div className="field">
-                  <label>Email</label>
-                  <input type="email" name="email" value={userForm.contacto.email} onChange={handleUserForm} placeholder="juan@empresa.com" required />
-                </div>
-                <div className="field">
-                  <label>Teléfono</label>
-                  <input name="telefono" value={userForm.contacto.telefono} onChange={handleUserForm} placeholder="1111111111" />
-                </div>
-                <div className="field">
-                  <label>Rol</label>
-                  <select name="rol" value={userForm.rol} onChange={handleUserForm}>
-                    <option value="EMPLEADO">Empleado</option>
-                    <option value="ADMIN">Administrador</option>
-                  </select>
-                </div>
-                <button className="btn-primary" disabled={userLoading}>
-                  {userLoading ? <span className="spinner" /> : 'Crear usuario'}
-                </button>
-              </form>
-            </div>
-
             {/* Lista usuarios */}
             <div className="list-header">
-              <span>Usuarios registrados</span>
+              <span>{tab === 'desactivados' ? 'Usuarios desactivados y solicitudes rechazadas' : 'Usuarios activos'}</span>
             </div>
 
             {cargando ? (
               <div className="empty-state">Cargando usuarios...</div>
-            ) : usuarios.length === 0 ? (
-              <div className="empty-state">No hay usuarios registrados</div>
+            ) : visibleUsers.length === 0 ? (
+              <div className="empty-state">{tab === 'desactivados' ? 'No hay usuarios desactivados' : 'No hay usuarios activos'}</div>
             ) : (
               <div className="users-table">
                 <div className="users-head">
@@ -326,7 +277,7 @@ export default function AdminPanel() {
                   <span>Estado</span>
                   <span>Acciones</span>
                 </div>
-                {usuarios.map((u) => (
+                {visibleUsers.map((u) => (
                   <div key={u.id} className={`user-item ${!u.activo ? 'inactive' : ''}`}>
                     <div className="user-cell">
                       <div className="user-avatar">
@@ -357,7 +308,7 @@ export default function AdminPanel() {
                       </select>
                     )}
                     <span className={`status-badge ${u.activo ? 'active' : 'inactive'}`}>
-                      {u.activo ? 'Activo' : 'Inactivo'}
+                      {u.estado === 'RECHAZADO' ? 'Rechazado' : u.activo ? 'Activo' : 'Inactivo'}
                     </span>
                     <div className="user-actions">
                       {u.esSuperAdmin ? (
@@ -377,8 +328,8 @@ export default function AdminPanel() {
                           </button>
                         </>
                       ) : (
-                        <button className="btn-secondary" onClick={() => activarUsuario(u.id)}>
-                          Activar
+                        <button className="btn-secondary" onClick={() => u.estado === 'RECHAZADO' ? aprobarSolicitud(u.id) : activarUsuario(u.id)}>
+                          {u.estado === 'RECHAZADO' ? 'Aprobar acceso' : 'Activar'}
                         </button>
                       )}
                     </div>

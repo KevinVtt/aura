@@ -1,120 +1,33 @@
-# Aura Frontend
+# AURA frontend
 
-Interfaz web del sistema Aura — Asistente IA para PyMEs.
-Desarrollado con React 18.
+React 18, Vite, React Router 6 y Axios. Pruebas con Jest independiente.
 
-> Este servicio forma parte del monorepo **AURA**.  
-> Para levantar todo el stack: `docker compose up -d` en la raíz del proyecto.
+## Desarrollo
 
----
+Usar Node 24 LTS (o Node 22.12+). Desde esta carpeta:
 
-## Tecnologías
-
-- React 18
-- React Router DOM 6
-- Axios
-- CSS vanilla con variables
-
----
-
-## Estructura del proyecto
-
-```
-src/
-├── api/
-│   └── axios.js              ← config de axios + JWT automático
-├── components/
-│   ├── Navbar.jsx            ← barra de navegación
-│   └── ProtectedRoute.jsx    ← protección de rutas por rol
-├── context/
-│   └── AuthContext.jsx       ← manejo de sesión global
-└── pages/
-    ├── Login.jsx             ← inicio de sesión
-    ├── AdminPanel.jsx        ← gestión de documentos y usuarios
-    └── Chat.jsx              ← chat con el asistente IA
-```
-
----
-
-## Requisitos previos
-
-### Opción 1 — Docker (recomendada)
-- Docker y Docker Compose instalados
-- Ejecutar `docker compose up -d` desde la raíz del monorepo
-
-### Opción 2 — Desarrollo local
-- Node.js 18 o superior
-- Backend en `http://localhost:8080`
-- FastAPI en `http://localhost:8000`
-
----
-
-## Instalación
-
-```bash
-npm install
-```
-
----
-
-## Correr el proyecto
-
-### Con Docker
-El frontend se sirve vía Nginx en `http://localhost:3000`.
-
-### Desarrollo local
-```bash
+```sh
+npm ci
 npm start
+npm test -- --runInBand
+npm run build
+npm run preview
 ```
 
-Se abre automáticamente en `http://localhost:3000`.
+Abrir http://localhost:3000. El puerto es estricto: si esta ocupado, detener el servidor anterior antes de arrancar. El backend debe estar disponible por separado.
 
----
+## Configuracion y despliegue
 
-## Usuarios del sistema
+Se conservan REACT_APP_API_URL y REACT_APP_GOOGLE_CLIENT_ID en .env.local o en el entorno. Vite solo incorpora esas dos variables publicas mediante vite.config.mjs. No colocar secretos del backend en el frontend. Reiniciar desarrollo o reconstruir produccion al cambiarlas.
 
-| Rol      | Acceso                          |
-|----------|---------------------------------|
-| ADMIN    | Panel de administración + Chat  |
-| EMPLEADO | Solo Chat                       |
+REACT_APP_API_URL debe ser accesible desde el navegador: localmente http://localhost:8080, en produccion la URL HTTPS publica. El nombre interno de Docker backend no es una URL para el navegador.
 
-El primer usuario ADMIN se crea automáticamente al iniciar el backend
-(usuario: `Admin`, contraseña: `admin123`).
-A partir de ahí, el ADMIN crea los demás usuarios desde el panel.
+La entrada HTML ahora es index.html en la raiz y el punto de entrada es src/index.jsx. La salida sigue siendo build/. Docker usa Node 24 y nginx. En Vercel seleccionar Vite, npm run build y directorio de salida build. Las rutas /login, /admin y /chat requieren fallback a index.html en el alojamiento; nginx.conf ya lo incluye.
 
----
+El acceso habitual es Google con solicitud y aprobacion administrativa. El superadministrador usa las credenciales iniciales configuradas en el backend. El panel contiene Documentos, Usuarios activos, Desactivados y Solicitudes; no tiene alta manual.
 
-## Rutas disponibles
+## Migracion desde CRA
 
-| Ruta   | Acceso         | Descripción                      |
-|--------|----------------|----------------------------------|
-| /login | Público        | Inicio de sesión                 |
-| /admin | Solo ADMIN     | Gestión de documentos y usuarios |
-| /chat  | ADMIN/EMPLEADO | Chat con el asistente IA         |
+react-scripts fue retirado. Jest y Babel mantienen las pruebas existentes. Los comandos start y build, las URLs, las variables publicas y la salida build se conservan para minimizar cambios de despliegue. Vite usa su objetivo de navegadores moderno predeterminado; no interpreta la antigua configuracion Browserslist de CRA.
 
----
-
-## Conexión con el backend
-
-El frontend se conecta al backend Spring Boot. La URL se configura mediante
-la variable de entorno `REACT_APP_API_URL`:
-
-| Entorno        | URL                              |
-|----------------|----------------------------------|
-| Docker         | `http://backend:8080`            |
-| Local          | `http://localhost:8080`          |
-
-El token JWT se agrega automáticamente en cada request
-una vez que el usuario inicia sesión.
-
----
-
-## Solución de problemas
-
-**Pantalla en blanco al abrir** → Verificá que el servicio esté corriendo (`npm start` o `docker compose ps`).
-
-**Error 401 en todas las requests** → El token expiró, iniciá sesión de nuevo.
-
-**Error CORS** → Verificá que Spring Boot tenga CORS habilitado para el origen correspondiente.
-
-**El chat no responde** → Verificá que el servicio IA esté corriendo (`docker compose ps`).
+Para revertir la migracion, restaurar sus archivos y package-lock.json desde la revision previa y ejecutar npm ci. No revertir los cambios independientes del panel. La migracion no cambia bases ni contratos del backend.

@@ -134,3 +134,38 @@ test('el acceso de administrador manda a /auth/login', async () => {
   expect(container.querySelector('[data-testid="admin-page"]')).not.toBeNull();
   act(() => root.unmount());
 });
+
+function clickLabel(container, label) {
+  const button = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === label);
+  expect(button).toBeDefined();
+  act(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+}
+
+test.each(['ADMIN', 'NO_REGISTRADO', 'PENDIENTE', 'RECHAZADO', 'INACTIVO'])(
+  'volver desde %s reconstruye el boton de Google', async (state) => {
+    const { container, root } = renderLogin();
+    if (state === 'ADMIN') clickLabel(container, 'Acceso administrador');
+    else {
+      api.post.mockResolvedValue({ data: { estado: state, email: 'ana@example.com' } });
+      await credencial('id-token');
+    }
+    expect(container.querySelector('.google-slot')).toBeNull();
+    clickLabel(container, 'Volver al inicio');
+    const slot = container.querySelector('.google-slot');
+    expect(slot).not.toBeNull();
+    expect(window.google.accounts.id.renderButton).toHaveBeenCalledTimes(2);
+    expect(window.google.accounts.id.renderButton.mock.calls[1][0]).toBe(slot);
+    expect(mockLogin).not.toHaveBeenCalled();
+    act(() => root.unmount());
+  }
+);
+
+test('volver sin el script Google no lo marca disponible', () => {
+  delete window.google;
+  const { container, root } = renderLogin();
+  clickLabel(container, 'Acceso administrador');
+  clickLabel(container, 'Volver al inicio');
+  expect(container.querySelector('.google-slot')).toBeNull();
+  expect(container.querySelector('.auth-error')).not.toBeNull();
+  act(() => root.unmount());
+});
