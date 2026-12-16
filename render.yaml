@@ -1,0 +1,54 @@
+# Blueprint de Render (plan gratis). Render > New > Blueprint > este repo.
+# Las variables con sync: false se cargan a mano en el panel (ver DEPLOY.md).
+services:
+  - type: web
+    name: aura-ia
+    runtime: docker
+    plan: free
+    rootDir: aura_chatbot
+    healthCheckPath: /
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: EMBED_API_KEY        # API key de Google AI Studio (Gemini)
+        sync: false
+      - key: DATABASE_URL         # Neon: postgresql://usuario:clave@host/base?sslmode=require
+        sync: false
+      - key: IA_TOKEN
+        generateValue: true
+
+  - type: web
+    name: aura-backend
+    runtime: docker
+    plan: free
+    rootDir: backend/project-aura
+    envVars:
+      - key: DB_URL               # Neon en formato JDBC: jdbc:postgresql://host/base?sslmode=require
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: IA_SERVICE_URL       # https://aura-ia.onrender.com (URL publica del servicio de IA)
+        sync: false
+      - key: IA_TOKEN
+        fromService:
+          type: web
+          name: aura-ia
+          envVarKey: IA_TOKEN
+      - key: ALLOWED_ORIGINS      # URL del frontend en Vercel
+        sync: false
+      - key: APP_URL              # misma URL del frontend, para el enlace del correo
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: BREVO_API_KEY        # Render free bloquea SMTP: el correo sale por Brevo
+        sync: false

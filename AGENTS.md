@@ -37,12 +37,14 @@ deploy/
 
 ### `aura_chatbot/`
 - **FastAPI + Uvicorn** — `uvicorn main:app --reload` → port 8000
-- Chat: **Groq API** (`llama-3.3-70b-versatile`) + embeddings: **Ollama** (`nomic-embed-text`) local
+- Chat: **Groq API** (`openai/gpt-oss-120b`). Embeddings: **Gemini API** if `EMBED_API_KEY` is set (cloud), else **Ollama** (`nomic-embed-text`) local
 - `GROQ_API_KEY` required in `.env` or root `.env`
 - `OLLAMA_HOST` env (default `http://localhost:11434`)
 - `ALLOWED_ORIGINS` env (comma-separated CORS origins, default `http://localhost:3000,http://localhost`)
-- Vector store: ChromaDB (persistent at `./chroma_db/`)
-- Chat history: SQLite at `./data/historial.db`
+- Vector store: PostgreSQL + pgvector (table `ia_chunk`) if `DATABASE_URL` is set, else ChromaDB at `./chroma_db/`
+- Chat history: PostgreSQL (`ia_historial`) if `DATABASE_URL` is set, else SQLite at `./data/historial.db`
+- Deps: `requirements.txt` (prod, Render), `requirements-local.txt` (+ChromaDB, Ollama), `requirements-dev.txt` (+pytest)
+- Deploy (Vercel + Render free + Neon): see `DEPLOY.md` and `render.yaml`
 - Endpoints: `POST /sesion/nueva`, `POST /chat`, `POST /documentos/subir`, `GET /documentos`, `GET /chat/historial/{id}`
 
 ## Docker Stack

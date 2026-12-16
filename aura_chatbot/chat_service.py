@@ -4,6 +4,9 @@ from document_processor import buscar_chunks_relevantes
 from llm_service import generar_respuesta
 
 DB_PATH = "./data/historial.db"
+# Con DATABASE_URL el historial va a PostgreSQL: en Render el disco se borra
+# cada vez que el servicio se duerme y el SQLite se perderia.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
 # Cuántos turnos ve el LLM en cada llamada.
 # El historial completo queda guardado en SQLite sin límite.
@@ -15,11 +18,50 @@ TURNOS_EN_PROMPT = 10
 RECHAZO = "No tengo información"
 
 
+class _ConexionPg:
+    """Envuelve psycopg para que acepte los mismos "?" que sqlite3."""
+
+    def __init__(self):
+        import psycopg
+
+        self._con = psycopg.connect(DATABASE_URL, prepare_threshold=None)
+
+    def execute(self, sql, params=()):
+        return self._con.execute(sql.replace("?", "%s"), params)
+
+    def commit(self):
+        self._con.commit()
+
+    def close(self):
+        self._con.close()
+
+
+def _conectar():
+    if DATABASE_URL:
+        return _ConexionPg()
+    return sqlite3.connect(DB_PATH)
+
+
 def _init_db():
     """
     Crea la tabla de historial si no existe.
     Se ejecuta una sola vez al iniciar el servidor.
     """
+    if DATABASE_URL:
+        con = _conectar()
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS ia_historial (
+                id        BIGSERIAL PRIMARY KEY,
+                sesion_id TEXT      NOT NULL,
+                rol       TEXT      NOT NULL,
+                contenido TEXT      NOT NULL,
+                timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        con.execute("CREATE INDEX IF NOT EXISTS ia_historial_sesion_idx ON ia_historial (sesion_id)")
+        con.commit()
+        con.close()
+        return
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     con = sqlite3.connect(DB_PATH)
     con.execute("""
@@ -35,11 +77,15 @@ def _init_db():
     con.close()
 
 
+def _tabla() -> str:
+    return "ia_historial" if DATABASE_URL else "historial"
+
+
 def _guardar_mensaje(sesion_id: str, rol: str, contenido: str):
     """Inserta un mensaje en la base de datos."""
-    con = sqlite3.connect(DB_PATH)
+    con = _conectar()
     con.execute(
-        "INSERT INTO historial (sesion_id, rol, contenido) VALUES (?, ?, ?)",
+        f"INSERT INTO {_tabla()} (sesion_id, rol, contenido) VALUES (?, ?, ?)",
         (sesion_id, rol, contenido)
     )
     con.commit()
@@ -52,15 +98,15 @@ def _obtener_historial_db(sesion_id: str, limite: int | None = None) -> list[dic
     Sin límite devuelve el historial completo; con `limite` solo los últimos
     mensajes, para no cargar todo el historial en cada llamada al LLM.
     """
-    con = sqlite3.connect(DB_PATH)
+    con = _conectar()
     if limite is None:
         rows = con.execute(
-            "SELECT rol, contenido FROM historial WHERE sesion_id = ? ORDER BY id ASC",
+            f"SELECT rol, contenido FROM {_tabla()} WHERE sesion_id = ? ORDER BY id ASC",
             (sesion_id,)
         ).fetchall()
     else:
         rows = con.execute(
-            "SELECT rol, contenido FROM historial WHERE sesion_id = ? ORDER BY id DESC LIMIT ?",
+            f"SELECT rol, contenido FROM {_tabla()} WHERE sesion_id = ? ORDER BY id DESC LIMIT ?",
             (sesion_id, limite)
         ).fetchall()
         rows = rows[::-1]
@@ -143,8 +189,8 @@ def obtener_historial(sesion_id: str) -> list[dict]:
 
 
 def limpiar_historial(sesion_id: str):
-    con = sqlite3.connect(DB_PATH)
-    con.execute("DELETE FROM historial WHERE sesion_id = ?", (sesion_id,))
+    con = _conectar()
+    con.execute(f"DELETE FROM {_tabla()} WHERE sesion_id = ?", (sesion_id,))
     con.commit()
     con.close()
 

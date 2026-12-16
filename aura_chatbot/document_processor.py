@@ -1,14 +1,14 @@
-import chromadb,os
+import os
 from pypdf import PdfReader
 from docx import Document as DocxDocument
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 from openpyxl import load_workbook
 from llm_service import generar_embedding, generar_embeddings
+from vector_store import ColeccionPg, crear_coleccion
 
-# Base de datos vectorial local (se guarda en ./chroma_db/)
-chroma_client = chromadb.PersistentClient(path="./chroma_db")
-coleccion = chroma_client.get_or_create_collection(name="documentos_pyme")
+# PostgreSQL + pgvector si hay DATABASE_URL (deploy); si no, ChromaDB en ./chroma_db/
+coleccion = crear_coleccion()
 
 CHUNK_SIZE = 500   # palabras por chunk
 OVERLAP    = 50    # palabras que se repiten entre chunks
@@ -153,7 +153,7 @@ def procesar_documento(ruta: str, nombre_doc: str):
             )
             print(f"   -> {inicio + len(lote)}/{len(chunks)} chunks guardados")
     except Exception:
-        # Ollama caido a mitad de la indexacion: sin esto queda medio documento
+        # El proveedor de embeddings cayo a mitad de la indexacion: sin esto queda medio documento
         # y el bot contesta con pedazos. Se borra lo parcial y se propaga el error.
         coleccion.delete(where={"fuente": nombre_doc})
         raise
@@ -231,6 +231,8 @@ def buscar_chunks_relevantes(
 
 def listar_documentos() -> list[str]:
     """Devuelve los nombres únicos de documentos cargados."""
+    if isinstance(coleccion, ColeccionPg):
+        return coleccion.fuentes()
     todos = coleccion.get(include=["metadatas"])
     fuentes = set(m["fuente"] for m in todos["metadatas"])
     return sorted(fuentes)

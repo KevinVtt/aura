@@ -37,7 +37,11 @@ services:
 
   # El servicio IA no publica puerto: solo lo consume el backend por la red interna.
   ia:
-    build: ./aura_chatbot
+    build:
+      context: ./aura_chatbot
+      # En local se usan ChromaDB y Ollama; en Render no (ver DEPLOY.md).
+      args:
+        LOCAL_DEPS: "true"
     env_file:
       - .env
     environment:

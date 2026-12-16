@@ -13,10 +13,12 @@ Desarrollado con FastAPI.
 | Componente | Tecnología |
 |------------|-----------|
 | Framework  | FastAPI + Uvicorn |
-| Chat       | Groq API (`llama-3.3-70b-versatile`) |
-| Embeddings | Ollama (`nomic-embed-text`) local |
-| Vector DB  | ChromaDB (persistente en `./chroma_db/`) |
-| Historial  | SQLite (`./data/historial.db`) |
+| Chat       | Groq API (`openai/gpt-oss-120b`) |
+| Embeddings | Gemini API con `EMBED_API_KEY` (deploy) u Ollama (`nomic-embed-text`) local |
+| Vector DB  | PostgreSQL + pgvector con `DATABASE_URL` (deploy) o ChromaDB en `./chroma_db/` |
+| Historial  | PostgreSQL con `DATABASE_URL` (deploy) o SQLite en `./data/historial.db` |
+
+Dependencias: `requirements.txt` (producción), `requirements-local.txt` (suma ChromaDB y Ollama), `requirements-dev.txt` (suma pytest). Deploy: ver `../DEPLOY.md`.
 
 ---
 

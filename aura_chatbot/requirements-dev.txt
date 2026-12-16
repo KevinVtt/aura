@@ -1,0 +1,5 @@
+# Tests. pytest: runner; httpx (ya en requirements.txt): transporte de
+# TestClient; pytest-asyncio: endpoints async.
+-r requirements-local.txt
+pytest>=8.0
+pytest-asyncio>=0.24

@@ -36,6 +36,11 @@ def _hermetic_environment(tmp_path_factory):
     # never reach the Groq API. Tests that exercise the Groq path patch
     # llm_service.GROQ_API_KEY explicitly.
     os.environ.pop("GROQ_API_KEY", None)
+    # Los tests usan SQLite + ChromaDB + Ollama mockeado: nunca una base o una
+    # API real aunque el .env de quien los corre las tenga configuradas.
+    # Vacias y no borradas: load_dotenv() no pisa una variable que ya existe.
+    for var in ("DATABASE_URL", "EMBED_API_KEY", "EMBED_PROVIDER", "EMBED_MODEL", "IA_TOKEN"):
+        os.environ[var] = ""
     yield env_dir
     os.chdir(original_cwd)
     if original_key is None:

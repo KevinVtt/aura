@@ -1,0 +1,4 @@
+# Desarrollo local sin base de datos: ChromaDB en disco + Ollama.
+-r requirements.txt
+chromadb>=1.0.0
+ollama>=0.3.0

@@ -25,7 +25,7 @@ Navegador ──REST──> backend (Spring Boot) ──REST──> IA (FastAPI)
 
 - **Java 21** y Maven (o usar el `mvnw` incluido)
 - **Node.js 18+**
-- **Python 3.11+** con `pip install -r aura_chatbot/requirements.txt`
+- **Python 3.11+** con `pip install -r aura_chatbot/requirements-dev.txt` (incluye ChromaDB, Ollama y pytest)
 - **PostgreSQL** con una base llamada `aura_db`
 - **Ollama** con el modelo de embeddings: `ollama pull nomic-embed-text`
 - Una **API key de Groq**: https://console.groq.com/keys
@@ -98,6 +98,10 @@ Cada ventana necesita las variables del `.env` cargadas como variables de entorn
 ```bash
 docker compose up -d
 ```
+
+## Deploy gratis
+
+Para publicarlo en Vercel + Render + Neon sin costo, ver [DEPLOY.md](DEPLOY.md).
 
 ## Uso
 
