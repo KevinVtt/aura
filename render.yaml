@@ -5,6 +5,7 @@ services:
     name: aura-ia
     runtime: docker
     plan: free
+    region: ohio            # misma region que la base de Neon (us-east-2)
     rootDir: aura_chatbot
     healthCheckPath: /
     envVars:
@@ -21,6 +22,7 @@ services:
     name: aura-backend
     runtime: docker
     plan: free
+    region: ohio            # misma region que la base de Neon (us-east-2)
     rootDir: backend/project-aura
     envVars:
       - key: DB_URL               # Neon en formato JDBC: jdbc:postgresql://host/base?sslmode=require
