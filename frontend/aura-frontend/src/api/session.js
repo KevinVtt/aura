@@ -6,47 +6,74 @@
 // sacaba a todas. El backend ya era stateless (JWT), así que el límite de
 // "una sesión" estaba solo acá.
 //
-// Con sessionStorage cada pestaña tiene su propia cuenta. Recargar mantiene
-// la sesión; "Duplicar pestaña" copia la sesión y desde ahí cada una sigue
-// por su lado. Una pestaña nueva arranca sin sesión y pide entrar.
+// Con sessionStorage cada pestaña tiene su propia cuenta. Además se recuerda
+// el último login en localStorage solo como punto de partida: una pestaña
+// nueva arranca con esa cuenta (para no pedir entrar en cada link) y desde
+// ahí sigue por su lado. Mismo comportamiento que MailAutomation.
 
 const CLAVES = ['token', 'nombre', 'rol'];
+const ULTIMA = 'aura.ultimaSesion';
 
-function almacen() {
+function porPestana() {
   return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
 }
 
-// Restos de la versión anterior: un token compartido en localStorage haría
-// que todas las pestañas arranquen con la misma cuenta.
-try {
-  if (typeof localStorage !== 'undefined') {
-    CLAVES.forEach((k) => localStorage.removeItem(k));
+function compartido() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null; // modo privado estricto
   }
-} catch {
-  // Navegador sin acceso a localStorage (modo privado estricto): nada que limpiar.
 }
 
-export function leerSesion() {
-  const s = almacen();
-  const token = s?.getItem('token');
-  if (!token) return null;
-  return { token, nombre: s.getItem('nombre'), rol: s.getItem('rol') };
+// Restos de la versión anterior: el token compartido de antes no se reutiliza.
+compartido() && CLAVES.forEach((k) => compartido().removeItem(k));
+
+function leerUltima() {
+  try {
+    const datos = JSON.parse(compartido()?.getItem(ULTIMA) ?? 'null');
+    return datos?.token ? datos : null;
+  } catch {
+    return null;
+  }
 }
 
-export function obtenerToken() {
-  return almacen()?.getItem('token') ?? null;
-}
-
-export function guardarSesion({ token, nombre, rol }) {
-  const s = almacen();
-  if (!s) return;
+function escribirPestana(s, { token, nombre, rol }) {
   s.setItem('token', token);
   s.setItem('nombre', nombre ?? '');
   s.setItem('rol', rol ?? '');
 }
 
-export function borrarSesion() {
-  const s = almacen();
+export function leerSesion() {
+  const s = porPestana();
+  if (!s) return null;
+  const token = s.getItem('token');
+  if (token) return { token, nombre: s.getItem('nombre'), rol: s.getItem('rol') };
+
+  // Pestaña nueva: arranca con el último login y se lo queda como propio.
+  const ultima = leerUltima();
+  if (!ultima) return null;
+  escribirPestana(s, ultima);
+  return { token: ultima.token, nombre: ultima.nombre ?? '', rol: ultima.rol ?? '' };
+}
+
+export function obtenerToken() {
+  return leerSesion()?.token ?? null;
+}
+
+export function guardarSesion(datos) {
+  const s = porPestana();
   if (!s) return;
+  escribirPestana(s, datos);
+  compartido()?.setItem(ULTIMA, JSON.stringify({ token: datos.token, nombre: datos.nombre, rol: datos.rol }));
+}
+
+export function borrarSesion() {
+  const s = porPestana();
+  if (!s) return;
+  const token = s.getItem('token');
   CLAVES.forEach((k) => s.removeItem(k));
+  // Si esta pestaña era la del último login, que una pestaña nueva no la
+  // reviva. Si otra pestaña entró después, su sesión queda como está.
+  if (token && leerUltima()?.token === token) compartido()?.removeItem(ULTIMA);
 }

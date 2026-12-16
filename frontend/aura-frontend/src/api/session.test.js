@@ -60,10 +60,34 @@ test('cerrar sesión en una pestaña no saca a la otra', () => {
   expect(pestanaA((s) => s.obtenerToken())).toBe('tok-ana');
 });
 
-test('no deja nada de la sesión en localStorage', () => {
-  const pestana = abrirPestana();
-  pestana((s) => s.guardarSesion({ token: 'tok', nombre: 'Ana', rol: 'ADMIN' }));
-  expect(localCompartido.getItem('token')).toBeNull();
+test('una pestaña nueva arranca con el último login y después sigue por su lado', () => {
+  const pestanaA = abrirPestana();
+  pestanaA((s) => s.guardarSesion({ token: 'tok-ana', nombre: 'Ana', rol: 'ADMIN' }));
+
+  const pestanaB = abrirPestana();
+  expect(pestanaB((s) => s.leerSesion())).toEqual({ token: 'tok-ana', nombre: 'Ana', rol: 'ADMIN' });
+
+  pestanaB((s) => s.guardarSesion({ token: 'tok-beto', nombre: 'Beto', rol: 'ADMIN' }));
+  expect(pestanaA((s) => s.obtenerToken())).toBe('tok-ana');
+
+  const pestanaC = abrirPestana();
+  expect(pestanaC((s) => s.obtenerToken())).toBe('tok-beto');
+});
+
+test('cerrar la sesión del último login no la revive en una pestaña nueva', () => {
+  const pestanaA = abrirPestana();
+  pestanaA((s) => s.guardarSesion({ token: 'tok-ana', nombre: 'Ana', rol: 'ADMIN' }));
+  pestanaA((s) => s.borrarSesion());
+  expect(abrirPestana()((s) => s.leerSesion())).toBeNull();
+});
+
+test('cerrar una sesión vieja no borra el último login de otra pestaña', () => {
+  const pestanaA = abrirPestana();
+  const pestanaB = abrirPestana();
+  pestanaA((s) => s.guardarSesion({ token: 'tok-ana', nombre: 'Ana', rol: 'ADMIN' }));
+  pestanaB((s) => s.guardarSesion({ token: 'tok-beto', nombre: 'Beto', rol: 'ADMIN' }));
+  pestanaA((s) => s.borrarSesion());
+  expect(abrirPestana()((s) => s.obtenerToken())).toBe('tok-beto');
 });
 
 test('borra el token viejo compartido de localStorage al cargar', () => {
