@@ -15,7 +15,7 @@ export default function Login() {
   const [googleListo, setGoogleListo] = useState(false);
   const [perfil, setPerfil] = useState({ email: '', nombre: '' });
   const [idToken, setIdToken] = useState('');
-  const [telefono, setTelefono] = useState('');
+  const [requestMessage, setRequestMessage] = useState('');
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -85,7 +85,7 @@ export default function Login() {
     setError('');
     setPerfil({ email: '', nombre: '' });
     setIdToken('');
-    setTelefono('');
+    setRequestMessage('');
     setForm({ email: '', password: '' });
     setVista('inicio');
   };
@@ -97,7 +97,7 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await api.post('/auth/solicitud', { idToken, telefono });
+      await api.post('/auth/solicitud', { idToken, requestMessage });
       setVista('pendiente');
     } catch (err) {
       setError(err.response?.data?.error || 'No se pudo enviar la solicitud');
@@ -176,18 +176,15 @@ export default function Login() {
         {vista === 'registro' && (
           <form onSubmit={solicitar} className="auth-form">
             <p className="auth-desc">
-              La cuenta {perfil.email} todavía no está registrada. Dejanos tu teléfono y el
+              La cuenta {perfil.email} todavía no está registrada. Dejanos un mensaje y el
               administrador va a revisar tu solicitud.
             </p>
             <div className="field">
-              <label>Teléfono</label>
-              <input
-                type="tel"
-                name="telefono"
-                value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
-                placeholder="1122334455"
-              />
+              <label htmlFor="request-message">Mensaje para el administrador (opcional)</label>
+              <textarea id="request-message" name="requestMessage" rows={4} maxLength={1000}
+                value={requestMessage} onChange={(e) => setRequestMessage(e.target.value)}
+                placeholder="Contanos quién sos y para qué necesitás acceso" />
+              <small>{requestMessage.length}/1000 caracteres</small>
             </div>
             <button className="btn-primary" disabled={loading}>
               {loading ? <span className="spinner" /> : 'Enviar solicitud'}

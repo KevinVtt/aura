@@ -184,7 +184,7 @@ class AuthControllerTest {
                 .content("{\"idToken\":\"id-token\",\"telefono\":\"1122334455\"}"))
             .andExpect(status().isCreated());
 
-        verify(usuarioService).registrarSolicitud("Ana", "ana@gmail.com", "1122334455");
+        verify(usuarioService).registrarSolicitud("Ana", "ana@gmail.com", "1122334455", null);
     }
 
     @Test
@@ -330,4 +330,23 @@ class AuthControllerTest {
                 .content("{\"email\":\"admin@aura.com\",\"password\":\"incorrecta\"}"))
             .andExpect(status().isTooManyRequests());
     }
+
+    @Test
+    void requestMessageIsPassedToService() throws Exception {
+        when(googleAuthService.verificar("id-token")).thenReturn(payload("ana@gmail.com", "Ana"));
+        String message = "a".repeat(1000);
+        mockMvc.perform(post("/auth/solicitud").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"idToken\":\"id-token\",\"requestMessage\":\"" + message + "\"}"))
+            .andExpect(status().isCreated());
+        verify(usuarioService).registrarSolicitud("Ana", "ana@gmail.com", null, message);
+    }
+
+    @Test
+    void requestMessageOverLimitIsRejected() throws Exception {
+        mockMvc.perform(post("/auth/solicitud").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"idToken\":\"id-token\",\"requestMessage\":\"" + "a".repeat(1001) + "\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.requestMessage").exists());
+    }
+
 }

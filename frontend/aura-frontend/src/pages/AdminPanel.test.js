@@ -157,7 +157,7 @@ describe('AdminPanel - alta de usuarios', () => {
 
 describe('AdminPanel - solicitudes pendientes', () => {
   const pendiente = {
-    id: 7, nombre: 'Ana', rol: 'EMPLEADO', activo: false,
+    id: 7, nombre: 'Ana', rol: 'EMPLEADO', activo: false, requestMessage: 'Soy del equipo de ventas',
     contacto: { email: 'ana@aura.com', telefono: '1111111111' },
   };
 
@@ -176,6 +176,7 @@ describe('AdminPanel - solicitudes pendientes', () => {
     await irAPestania(container, 'Solicitudes');
 
     expect(container.textContent).toContain('ana@aura.com');
+    expect(container.querySelector('.request-message').textContent).toContain('Soy del equipo de ventas');
     clickBoton(container, 'Aprobar');
     await act(async () => {});
 

@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.List;
 
 import com.project.aura.models.Usuario;
+import com.project.aura.models.enums.EstadoUsuario;
 import com.project.aura.repositories.UsuarioRepository;
 
 @Component
@@ -62,7 +63,9 @@ public class JwtFilter extends OncePerRequestFilter {
             .findByContactoEmail(email)
             .orElse(null);
 
-        if (usuario == null || !Boolean.TRUE.equals(usuario.getActivo())) {
+        if (usuario == null || !Boolean.TRUE.equals(usuario.getActivo())
+                || usuario.getEstado() == EstadoUsuario.PENDIENTE
+                || usuario.getEstado() == EstadoUsuario.RECHAZADO) {
             return;
         }
 

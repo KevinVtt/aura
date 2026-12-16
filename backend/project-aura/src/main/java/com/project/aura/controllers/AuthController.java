@@ -156,7 +156,8 @@ public class AuthController {
         usuarioService.registrarSolicitud(
             (String) payload.get("name"),
             payload.getEmail(),
-            request.getTelefono());
+            request.getTelefono(),
+            request.getRequestMessage());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

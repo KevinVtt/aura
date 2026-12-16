@@ -215,3 +215,5 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.field textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 96px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font: inherit; }

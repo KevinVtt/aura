@@ -412,3 +412,5 @@
   .user-cell { grid-column: 1 / -1; }
   .upload-zone { flex-wrap: wrap; }
 }
+
+.request-message { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; font-size: 14px; }

@@ -89,19 +89,20 @@ test('estado PENDIENTE muestra el mensaje y no inicia sesión', async () => {
   act(() => root.unmount());
 });
 
-test('estado NO_REGISTRADO pide el teléfono y manda la solicitud', async () => {
+test('estado NO_REGISTRADO pide el mensaje y manda la solicitud', async () => {
   api.post.mockResolvedValueOnce({ data: { estado: 'NO_REGISTRADO', email: 'ana@gmail.com', nombre: 'Ana' } });
   const { container, root } = renderLogin();
   await credencial('id-token');
-  const tel = container.querySelector('input[name="telefono"]');
-  expect(tel).not.toBeNull();
-  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-  act(() => { setter.call(tel, '1122334455'); tel.dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(container.querySelector('input[name="telefono"]')).toBeNull();
+  const message = container.querySelector('textarea[name="requestMessage"]');
+  expect(message.maxLength).toBe(1000);
+  const setMessage = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+  act(() => { setMessage.call(message, 'Soy del equipo de ventas'); message.dispatchEvent(new Event('input', { bubbles: true })); });
   api.post.mockResolvedValueOnce({ data: {} });
   await act(async () => {
     container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
-  expect(api.post).toHaveBeenLastCalledWith('/auth/solicitud', { idToken: 'id-token', telefono: '1122334455' });
+  expect(api.post).toHaveBeenLastCalledWith('/auth/solicitud', { idToken: 'id-token', requestMessage: 'Soy del equipo de ventas' });
   expect(container.textContent).toContain('pendiente de aprobación');
   act(() => root.unmount());
 });

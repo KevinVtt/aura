@@ -115,4 +115,35 @@ class JwtFilterTest {
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
+
+    @Test
+    void existingTokenStopsWorkingAfterDeactivation() throws Exception {
+        Usuario user = usuario(Rol.EMPLEADO, true);
+        when(jwtUtil.validarToken("token")).thenReturn(true);
+        when(jwtUtil.obtenerEmail("token")).thenReturn("user@aura.com");
+        when(usuarioRepository.findByContactoEmail("user@aura.com")).thenReturn(Optional.of(user));
+        filter.doFilter(requestConToken(), new MockHttpServletResponse(), new MockFilterChain());
+        assertEquals("user@aura.com", SecurityContextHolder.getContext().getAuthentication().getName());
+        SecurityContextHolder.clearContext();
+        user.setActivo(false);
+        filter.doFilter(requestConToken(), new MockHttpServletResponse(), new MockFilterChain());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    void pendingAndRejectedUsersCannotUseExistingTokensEvenIfActive() throws Exception {
+        Usuario user = usuario(Rol.EMPLEADO, true);
+        when(jwtUtil.validarToken("token")).thenReturn(true);
+        when(jwtUtil.obtenerEmail("token")).thenReturn("user@aura.com");
+        when(usuarioRepository.findByContactoEmail("user@aura.com")).thenReturn(Optional.of(user));
+        for (var state : java.util.List.of(
+                com.project.aura.models.enums.EstadoUsuario.PENDIENTE,
+                com.project.aura.models.enums.EstadoUsuario.RECHAZADO)) {
+            SecurityContextHolder.clearContext();
+            user.setEstado(state);
+            filter.doFilter(requestConToken(), new MockHttpServletResponse(), new MockFilterChain());
+            assertNull(SecurityContextHolder.getContext().getAuthentication());
+        }
+    }
+
 }

@@ -60,6 +60,10 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(name = "estado")
     private EstadoUsuario estado;
+
+    @Size(max = 1000)
+    @Column(name = "request_message", length = 1000)
+    private String requestMessage;
     
     @Valid
     @NotNull(message = "El contacto es obligatorio")

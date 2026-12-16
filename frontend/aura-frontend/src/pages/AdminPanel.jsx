@@ -356,10 +356,8 @@ export default function AdminPanel() {
                     <div className="doc-icon">{s.nombre?.charAt(0).toUpperCase()}</div>
                     <div className="doc-info">
                       <span className="doc-name">{s.nombre}</span>
-                      <span className="doc-meta">
-                        {s.contacto?.email}
-                        {s.contacto?.telefono ? ` · ${s.contacto.telefono}` : ''}
-                      </span>
+                      <span className="doc-meta">{s.contacto?.email}</span>
+                      {s.requestMessage && <p className="request-message"><strong>Mensaje:</strong> {s.requestMessage}</p>}
                     </div>
                     <div className="doc-actions">
                       <button className="btn-primary" onClick={() => aprobarSolicitud(s.id)}>

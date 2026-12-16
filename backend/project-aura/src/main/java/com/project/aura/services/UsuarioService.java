@@ -74,7 +74,7 @@ public class UsuarioService {
 
     // Primer ingreso con Google: queda pendiente hasta que un admin lo apruebe.
     @Transactional
-    public Usuario registrarSolicitud(String nombre, String email, String telefono) {
+    public Usuario registrarSolicitud(String nombre, String email, String telefono, String requestMessage) {
         String correo = normalizarEmail(email);
         Usuario existente = usuarioRepository.findByContactoEmail(correo).orElse(null);
         if (existente != null) {
@@ -98,6 +98,7 @@ public class UsuarioService {
             .rol(Rol.EMPLEADO)
             .activo(false)
             .estado(EstadoUsuario.PENDIENTE)
+            .requestMessage(requestMessage == null ? null : requestMessage.trim())
             .contacto(Contacto.builder().email(correo).telefono(telefono).build())
             .build();
         return usuarioRepository.save(solicitud);

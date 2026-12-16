@@ -78,12 +78,13 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByContactoEmail("juan@aura.com")).thenReturn(Optional.empty());
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Usuario resultado = usuarioService.registrarSolicitud("Juan", "juan@aura.com", "1122334455");
+        Usuario resultado = usuarioService.registrarSolicitud("Juan", "juan@aura.com", "1122334455", "  Necesito acceso al equipo  ");
 
         assertEquals(EstadoUsuario.PENDIENTE, resultado.getEstado());
         assertFalse(resultado.getActivo());
         assertEquals(Rol.EMPLEADO, resultado.getRol());
         assertEquals("1122334455", resultado.getContacto().getTelefono());
+        assertEquals("Necesito acceso al equipo", resultado.getRequestMessage());
         verify(mailService, never()).enviarAprobado(any(), any());
     }
 
@@ -92,7 +93,7 @@ class UsuarioServiceTest {
         usuario.setEstado(EstadoUsuario.PENDIENTE);
         when(usuarioRepository.findByContactoEmail("juan@aura.com")).thenReturn(Optional.of(usuario));
 
-        Usuario resultado = usuarioService.registrarSolicitud("Juan", "juan@aura.com", null);
+        Usuario resultado = usuarioService.registrarSolicitud("Juan", "juan@aura.com", null, null);
 
         assertEquals(1L, resultado.getId());
         verify(usuarioRepository, never()).save(any());
@@ -104,7 +105,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByContactoEmail("juan@aura.com")).thenReturn(Optional.of(usuario));
 
         ApiException ex = assertThrows(ApiException.class,
-            () -> usuarioService.registrarSolicitud("Juan", "juan@aura.com", null));
+            () -> usuarioService.registrarSolicitud("Juan", "juan@aura.com", null, null));
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
     }
@@ -114,7 +115,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByContactoEmail("juan@aura.com")).thenReturn(Optional.empty());
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Usuario resultado = usuarioService.registrarSolicitud("x".repeat(300), "juan@aura.com", null);
+        Usuario resultado = usuarioService.registrarSolicitud("x".repeat(300), "juan@aura.com", null, null);
 
         assertEquals(100, resultado.getNombre().length());
     }
@@ -387,7 +388,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByContactoEmail("juan@aura.com")).thenReturn(Optional.empty());
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Usuario resultado = usuarioService.registrarSolicitud("A", "juan@aura.com", null);
+        Usuario resultado = usuarioService.registrarSolicitud("A", "juan@aura.com", null, null);
 
         assertEquals("juan@aura.com", resultado.getNombre());
     }
