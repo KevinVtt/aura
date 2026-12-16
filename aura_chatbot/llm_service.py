@@ -17,6 +17,8 @@ load_dotenv()
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL = "openai/gpt-oss-120b"
+GROQ_REINTENTOS = 3
+GROQ_ESPERA_MAX = 10
 
 ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 ollama_client = ollama.Client(host=ollama_host, timeout=30) if ollama else None
@@ -140,10 +142,23 @@ def generar_respuesta(prompt: str) -> str:
                 # consumo a un tercio. Ojo: no todos los modelos lo aceptan.
                 "reasoning_effort": "low",
             }
+            # Con varios usuarios a la vez se llega al limite por minuto de Groq
+            # (429). Esperar unos segundos y reintentar es mejor que contestar
+            # "la IA no esta disponible".
             with httpx.Client(timeout=30) as client:
-                resp = client.post(GROQ_API_URL, json=payload, headers=headers)
-                resp.raise_for_status()
-                return resp.json()["choices"][0]["message"]["content"]
+                for intento in range(GROQ_REINTENTOS):
+                    resp = client.post(GROQ_API_URL, json=payload, headers=headers)
+                    if getattr(resp, "status_code", 200) == 429 and intento < GROQ_REINTENTOS - 1:
+                        espera = resp.headers.get("retry-after", "")
+                        try:
+                            segundos = min(float(espera), GROQ_ESPERA_MAX)
+                        except ValueError:
+                            segundos = 2 * (intento + 1)
+                        print(f"[Groq] 429, reintento en {segundos:.0f} s")
+                        time.sleep(segundos)
+                        continue
+                    resp.raise_for_status()
+                    return resp.json()["choices"][0]["message"]["content"]
         except Exception as e:
             error_groq = e
             print(f"[Groq error] {e}. Fallback a Ollama.")

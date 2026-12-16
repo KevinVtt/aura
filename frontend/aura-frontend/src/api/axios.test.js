@@ -28,26 +28,27 @@ const responseInterceptor = handlers.response[0];
 beforeAll(() => {
   global.window = { location: { href: 'http://localhost/' } };
   const values = new Map();
-  Object.defineProperty(global, 'localStorage', { configurable: true, value: {
+  Object.defineProperty(global, 'sessionStorage', { configurable: true, value: {
     getItem: key => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key),
     clear: () => values.clear(),
   } });
 });
 
 afterAll(() => {
   delete global.window;
-  delete global.localStorage;
+  delete global.sessionStorage;
 });
 
 beforeEach(() => {
-  localStorage.clear();
+  sessionStorage.clear();
   window.location.href = 'http://localhost/';
 });
 
 describe('axios interceptor de request', () => {
   test('agrega Authorization: Bearer <token> cuando hay token', () => {
-    localStorage.setItem('token', 'jwt-abc-123');
+    sessionStorage.setItem('token', 'jwt-abc-123');
     const config = { headers: {} };
     const result = requestInterceptor(config);
     expect(result).toBe(config);
@@ -67,42 +68,42 @@ describe('axios interceptor de response', () => {
     expect(responseInterceptor.fn(res)).toBe(res);
   });
 
-  test('en 401 limpia localStorage y redirige a /login', async () => {
-    localStorage.setItem('token', 'jwt-abc-123');
-    localStorage.setItem('nombre', 'Ana');
+  test('en 401 limpia sessionStorage y redirige a /login', async () => {
+    sessionStorage.setItem('token', 'jwt-abc-123');
+    sessionStorage.setItem('nombre', 'Ana');
     const err = { response: { status: 401 } };
     await expect(responseInterceptor.errFn(err)).rejects.toBe(err);
-    expect(localStorage.getItem('token')).toBeNull();
-    expect(localStorage.getItem('nombre')).toBeNull();
+    expect(sessionStorage.getItem('token')).toBeNull();
+    expect(sessionStorage.getItem('nombre')).toBeNull();
     expect(window.location.href).toBe('/login');
   });
 
-  test('en 401 de /auth/login NO limpia localStorage ni redirige', async () => {
-    localStorage.setItem('token', 'jwt-abc-123');
-    localStorage.setItem('nombre', 'Ana');
+  test('en 401 de /auth/login NO limpia sessionStorage ni redirige', async () => {
+    sessionStorage.setItem('token', 'jwt-abc-123');
+    sessionStorage.setItem('nombre', 'Ana');
     const err = {
       response: { status: 401 },
       config: { url: '/auth/login' },
     };
     await expect(responseInterceptor.errFn(err)).rejects.toBe(err);
-    expect(localStorage.getItem('token')).toBe('jwt-abc-123');
-    expect(localStorage.getItem('nombre')).toBe('Ana');
+    expect(sessionStorage.getItem('token')).toBe('jwt-abc-123');
+    expect(sessionStorage.getItem('nombre')).toBe('Ana');
     expect(window.location.href).toBe('http://localhost/');
   });
 
-  test('en error distinto de 401 NO limpia localStorage ni redirige', async () => {
-    localStorage.setItem('token', 'jwt-abc-123');
+  test('en error distinto de 401 NO limpia sessionStorage ni redirige', async () => {
+    sessionStorage.setItem('token', 'jwt-abc-123');
     const err = { response: { status: 500 } };
     await expect(responseInterceptor.errFn(err)).rejects.toBe(err);
-    expect(localStorage.getItem('token')).toBe('jwt-abc-123');
+    expect(sessionStorage.getItem('token')).toBe('jwt-abc-123');
     expect(window.location.href).toBe('http://localhost/');
   });
 
-  test('en error de red (sin response) NO limpia localStorage ni redirige', async () => {
-    localStorage.setItem('token', 'jwt-abc-123');
+  test('en error de red (sin response) NO limpia sessionStorage ni redirige', async () => {
+    sessionStorage.setItem('token', 'jwt-abc-123');
     const err = new Error('Network Error');
     await expect(responseInterceptor.errFn(err)).rejects.toBe(err);
-    expect(localStorage.getItem('token')).toBe('jwt-abc-123');
+    expect(sessionStorage.getItem('token')).toBe('jwt-abc-123');
     expect(window.location.href).toBe('http://localhost/');
   });
 });

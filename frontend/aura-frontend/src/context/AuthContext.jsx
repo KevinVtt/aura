@@ -1,24 +1,19 @@
 import { createContext, useContext, useState, useCallback } from 'react';
+import { leerSesion, guardarSesion, borrarSesion } from '../api/session';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const token = localStorage.getItem('token');
-    const nombre = localStorage.getItem('nombre');
-    const rol = localStorage.getItem('rol');
-    return token ? { token, nombre, rol } : null;
-  });
+  // Cada pestaña tiene su propia sesión: ver api/session.js.
+  const [user, setUser] = useState(() => leerSesion());
 
   const login = useCallback((data) => {
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('nombre', data.nombre);
-    localStorage.setItem('rol', data.rol);
+    guardarSesion(data);
     setUser({ token: data.token, nombre: data.nombre, rol: data.rol });
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.clear();
+    borrarSesion();
     setUser(null);
   }, []);
 

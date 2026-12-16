@@ -41,11 +41,11 @@ function unmount(root) {
   document.body.innerHTML = '';
 }
 
-beforeEach(() => localStorage.clear());
-afterEach(() => localStorage.clear());
+beforeEach(() => sessionStorage.clear());
+afterEach(() => sessionStorage.clear());
 
 describe('AuthContext', () => {
-  test('estado inicial es null cuando localStorage está vacío', () => {
+  test('estado inicial es null cuando sessionStorage está vacío', () => {
     const { container, root } = renderProvider();
     expect(container.querySelector('[data-testid="token"]').textContent).toBe('null');
     expect(container.querySelector('[data-testid="nombre"]').textContent).toBe('null');
@@ -53,10 +53,10 @@ describe('AuthContext', () => {
     unmount(root);
   });
 
-  test('estado inicial se restaura desde localStorage', () => {
-    localStorage.setItem('token', 'tok-persistido');
-    localStorage.setItem('nombre', 'Carlos');
-    localStorage.setItem('rol', 'EMPLEADO');
+  test('estado inicial se restaura desde sessionStorage', () => {
+    sessionStorage.setItem('token', 'tok-persistido');
+    sessionStorage.setItem('nombre', 'Carlos');
+    sessionStorage.setItem('rol', 'EMPLEADO');
     const { container, root } = renderProvider();
     expect(container.querySelector('[data-testid="token"]').textContent).toBe('tok-persistido');
     expect(container.querySelector('[data-testid="nombre"]').textContent).toBe('Carlos');
@@ -64,36 +64,36 @@ describe('AuthContext', () => {
     unmount(root);
   });
 
-  test('login guarda token/nombre/rol en localStorage y actualiza el estado', () => {
+  test('login guarda token/nombre/rol en sessionStorage y actualiza el estado', () => {
     const { container, root } = renderProvider();
     act(() => {
       container
         .querySelector('#btn-login')
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(localStorage.getItem('token')).toBe('tok-1');
-    expect(localStorage.getItem('nombre')).toBe('Ana');
-    expect(localStorage.getItem('rol')).toBe('ADMIN');
+    expect(sessionStorage.getItem('token')).toBe('tok-1');
+    expect(sessionStorage.getItem('nombre')).toBe('Ana');
+    expect(sessionStorage.getItem('rol')).toBe('ADMIN');
     expect(container.querySelector('[data-testid="token"]').textContent).toBe('tok-1');
     expect(container.querySelector('[data-testid="nombre"]').textContent).toBe('Ana');
     expect(container.querySelector('[data-testid="rol"]').textContent).toBe('ADMIN');
     unmount(root);
   });
 
-  test('logout limpia localStorage y pone el usuario en null', () => {
-    localStorage.setItem('token', 'tok-1');
-    localStorage.setItem('nombre', 'Ana');
-    localStorage.setItem('rol', 'ADMIN');
-    localStorage.setItem('otra-key', 'valor-no-auth');
+  test('logout limpia sessionStorage y pone el usuario en null', () => {
+    sessionStorage.setItem('token', 'tok-1');
+    sessionStorage.setItem('nombre', 'Ana');
+    sessionStorage.setItem('rol', 'ADMIN');
+    sessionStorage.setItem('otra-key', 'valor-no-auth');
     const { container, root } = renderProvider();
     act(() => {
       container
         .querySelector('#btn-logout')
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(localStorage.getItem('token')).toBeNull();
-    expect(localStorage.getItem('nombre')).toBeNull();
-    expect(localStorage.getItem('rol')).toBeNull();
+    expect(sessionStorage.getItem('token')).toBeNull();
+    expect(sessionStorage.getItem('nombre')).toBeNull();
+    expect(sessionStorage.getItem('rol')).toBeNull();
     expect(container.querySelector('[data-testid="token"]').textContent).toBe('null');
     unmount(root);
   });
@@ -103,7 +103,7 @@ describe('AuthContext', () => {
     act(() => {
       container.querySelector('#btn-login').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(localStorage.getItem('mustChangePassword')).toBeNull();
+    expect(sessionStorage.getItem('mustChangePassword')).toBeNull();
     unmount(root);
   });
 });

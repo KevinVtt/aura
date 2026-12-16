@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { obtenerToken, borrarSesion } from './session';
 
 const api = axios.create({
   baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8080',
@@ -7,7 +8,7 @@ const api = axios.create({
 
 // Agrega el token JWT automáticamente en cada request
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = obtenerToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -19,7 +20,8 @@ api.interceptors.response.use(
     // Un 401 en /auth/login son credenciales incorrectas: Login.jsx muestra el error.
     const isLogin = err.config?.url?.includes('/auth/login');
     if (err.response?.status === 401 && !isLogin) {
-      localStorage.clear();
+      // Solo esta pestaña: las otras pueden tener otra cuenta con su token vigente.
+      borrarSesion();
       window.location.href = '/login';
     }
     return Promise.reject(err);

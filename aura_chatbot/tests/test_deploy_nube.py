@@ -233,3 +233,43 @@ def test_pg_historial(aura_modules, monkeypatch):
     assert [m["contenido"] for m in cs._obtener_historial_db(sid, 2)] == ["El 3 de marzo.", "gracias"]
     cs.limpiar_historial(sid)
     assert cs._obtener_historial_db(sid) == []
+
+
+# ── Varios usuarios a la vez: limite por minuto de Groq ──────────────────────
+
+def test_groq_429_espera_y_reintenta(aura_modules, monkeypatch):
+    llm = aura_modules.llm_service
+    monkeypatch.setattr(llm, "GROQ_API_KEY", "k")
+    esperas = []
+    monkeypatch.setattr(llm.time, "sleep", esperas.append)
+    ok = _respuesta_http(200, {"choices": [{"message": {"content": "hola"}}]})
+    llamadas = []
+    monkeypatch.setattr(llm.httpx, "Client", _cliente_falso(
+        [_respuesta_http(429, headers={"retry-after": "3"}), _respuesta_http(429), ok], llamadas))
+
+    assert llm.generar_respuesta("p") == "hola"
+    assert len(llamadas) == 3
+    assert esperas == [3.0, 4]
+
+
+def test_groq_429_no_espera_mas_de_10_segundos(aura_modules, monkeypatch):
+    llm = aura_modules.llm_service
+    monkeypatch.setattr(llm, "GROQ_API_KEY", "k")
+    esperas = []
+    monkeypatch.setattr(llm.time, "sleep", esperas.append)
+    ok = _respuesta_http(200, {"choices": [{"message": {"content": "ok"}}]})
+    monkeypatch.setattr(llm.httpx, "Client", _cliente_falso(
+        [_respuesta_http(429, headers={"retry-after": "60"}), ok], []))
+    assert llm.generar_respuesta("p") == "ok"
+    assert esperas == [10]
+
+
+def test_groq_429_persistente_termina_en_error_claro(aura_modules, monkeypatch):
+    llm = aura_modules.llm_service
+    monkeypatch.setattr(llm, "GROQ_API_KEY", "k")
+    monkeypatch.setattr(llm, "ollama_client", None)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    monkeypatch.setattr(llm.httpx, "Client", _cliente_falso(
+        [_respuesta_http(429) for _ in range(llm.GROQ_REINTENTOS)], []))
+    with pytest.raises(RuntimeError, match="no hay Ollama"):
+        llm.generar_respuesta("p")
